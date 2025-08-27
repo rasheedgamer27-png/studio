@@ -1,36 +1,37 @@
 'use server';
 
 /**
- * @fileOverview This file defines a Genkit flow for generating an interview question.
+ * @fileOverview This file defines a Genkit flow for generating interview questions.
  *
- * - generateInterviewQuestion - Generates a behavioral interview question.
- * - GenerateInterviewQuestionOutput - The return type for the generateInterviewQuestion function.
+ * - generateInterviewQuestions - Generates 5 behavioral interview questions.
+ * - GenerateInterviewQuestionsOutput - The return type for the generateInterviewQuestions function.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-const GenerateInterviewQuestionOutputSchema = z.object({
-  question: z
-    .string()
-    .describe('The generated behavioral interview question for a software engineering role.'),
+const GenerateInterviewQuestionsOutputSchema = z.object({
+  questions: z
+    .array(z.string())
+    .length(5)
+    .describe('An array of 5 behavioral interview questions for a software engineering role.'),
 });
-export type GenerateInterviewQuestionOutput = z.infer<typeof GenerateInterviewQuestionOutputSchema>;
+export type GenerateInterviewQuestionsOutput = z.infer<typeof GenerateInterviewQuestionsOutputSchema>;
 
-export async function generateInterviewQuestion(): Promise<GenerateInterviewQuestionOutput> {
-  return generateInterviewQuestionFlow();
+export async function generateInterviewQuestions(): Promise<GenerateInterviewQuestionsOutput> {
+  return generateInterviewQuestionsFlow();
 }
 
 const prompt = ai.definePrompt({
-  name: 'generateInterviewQuestionPrompt',
-  output: {schema: GenerateInterviewQuestionOutputSchema},
-  prompt: `You are an expert interviewer. Generate a behavioral interview question for a software engineering role.`,
+  name: 'generateInterviewQuestionsPrompt',
+  output: {schema: GenerateInterviewQuestionsOutputSchema},
+  prompt: `You are an expert interviewer. Generate 5 unique behavioral interview questions for a software engineering role.`,
 });
 
-const generateInterviewQuestionFlow = ai.defineFlow(
+const generateInterviewQuestionsFlow = ai.defineFlow(
   {
-    name: 'generateInterviewQuestionFlow',
-    outputSchema: GenerateInterviewQuestionOutputSchema,
+    name: 'generateInterviewQuestionsFlow',
+    outputSchema: GenerateInterviewQuestionsOutputSchema,
   },
   async () => {
     const {output} = await prompt();

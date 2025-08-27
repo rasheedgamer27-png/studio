@@ -1,24 +1,31 @@
 'use server';
 
 /**
- * @fileOverview This file defines a Genkit flow for evaluating interview answers.
+ * @fileOverview This file defines a Genkit flow for evaluating an entire interview.
  *
- * - evaluateInterviewAnswer - Evaluates an interview answer based on several criteria.
- * - EvaluateInterviewAnswerInput - The input type for the evaluateInterviewAnswer function.
- * - EvaluateInterviewAnswerOutput - The return type for the evaluateInterviewAnswer function.
+ * - evaluateInterview - Evaluates an interview based on several criteria.
+ * - EvaluateInterviewInput - The input type for the evaluateInterview function.
+ * - EvaluateInterviewOutput - The return type for the evaluateInterview function.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-const EvaluateInterviewAnswerInputSchema = z.object({
+const InterviewEntrySchema = z.object({
+  question: z.string().describe('The interview question that was asked.'),
   transcript: z
     .string()
-    .describe('The transcript of the interview answer to evaluate.'),
+    .describe('The transcript of the answer to the question.'),
 });
-export type EvaluateInterviewAnswerInput = z.infer<typeof EvaluateInterviewAnswerInputSchema>;
 
-const EvaluateInterviewAnswerOutputSchema = z.object({
+const EvaluateInterviewInputSchema = z.object({
+  interview: z
+    .array(InterviewEntrySchema)
+    .describe('An array of question and answer pairs from the interview.'),
+});
+export type EvaluateInterviewInput = z.infer<typeof EvaluateInterviewInputSchema>;
+
+const EvaluateInterviewOutputSchema = z.object({
   knowledge: z.object({
     score: z.number().describe('Score out of 10 for knowledge.'),
     improvementTip: z.string().describe('A short tip to improve knowledge.'),
@@ -39,35 +46,41 @@ const EvaluateInterviewAnswerOutputSchema = z.object({
     score: z.number().describe('Score out of 10 for time management.'),
     improvementTip: z.string().describe('A short tip to improve time management.'),
   }),
+  overallFeedback: z.string().describe('A summary of the overall performance with actionable feedback.'),
 });
-export type EvaluateInterviewAnswerOutput = z.infer<typeof EvaluateInterviewAnswerOutputSchema>;
+export type EvaluateInterviewOutput = z.infer<typeof EvaluateInterviewOutputSchema>;
 
-export async function evaluateInterviewAnswer(
-  input: EvaluateInterviewAnswerInput
-): Promise<EvaluateInterviewAnswerOutput> {
-  return evaluateInterviewAnswerFlow(input);
+export async function evaluateInterview(
+  input: EvaluateInterviewInput
+): Promise<EvaluateInterviewOutput> {
+  return evaluateInterviewFlow(input);
 }
 
 const prompt = ai.definePrompt({
-  name: 'evaluateInterviewAnswerPrompt',
-  input: {schema: EvaluateInterviewAnswerInputSchema},
-  output: {schema: EvaluateInterviewAnswerOutputSchema},
-  prompt: `You are an expert interview evaluator. Evaluate the following interview answer based on knowledge, logical reasoning, communication clarity, confidence, and time management. Provide scores (out of 10) and a short improvement tip for each.
+  name: 'evaluateInterviewPrompt',
+  input: {schema: EvaluateInterviewInputSchema},
+  output: {schema: EvaluateInterviewOutputSchema},
+  prompt: `You are an expert interview evaluator. Evaluate the following interview based on knowledge, logical reasoning, communication clarity, confidence, and time management. Provide scores (out of 10) and a short improvement tip for each category, as well as overall feedback.
 
-Transcript: {{{transcript}}}
+Interview Transcript:
+{{#each interview}}
+Question: {{{question}}}
+Answer: {{{transcript}}}
+---
+{{/each}}
 
 Format your response as a JSON object matching this schema: ${JSON.stringify(
-    EvaluateInterviewAnswerOutputSchema.describe(
+    EvaluateInterviewOutputSchema.describe(
       'The output schema the LLM must adhere to.'
     )
   )}`,
 });
 
-const evaluateInterviewAnswerFlow = ai.defineFlow(
+const evaluateInterviewFlow = ai.defineFlow(
   {
-    name: 'evaluateInterviewAnswerFlow',
-    inputSchema: EvaluateInterviewAnswerInputSchema,
-    outputSchema: EvaluateInterviewAnswerOutputSchema,
+    name: 'evaluateInterviewFlow',
+    inputSchema: EvaluateInterviewInputSchema,
+    outputSchema: EvaluateInterviewOutputSchema,
   },
   async input => {
     const {output} = await prompt(input);

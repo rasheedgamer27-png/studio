@@ -1,23 +1,23 @@
 "use client";
 
-import { evaluateInterviewAnswer } from "@/ai/flows/evaluate-interview-answer";
-import { generateInterviewQuestion } from "@/ai/flows/generate-interview-question";
+import { evaluateInterview } from "@/ai/flows/evaluate-interview";
+import { generateInterviewQuestions } from "@/ai/flows/generate-interview-questions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useInterview } from "@/context/InterviewContext";
-import { Mic, MicOff, LoaderCircle, Send, Volume2, RefreshCw } from "lucide-react";
+import { Mic, MicOff, LoaderCircle, Send, Volume2, RefreshCw, ArrowLeft, ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-
+import { Progress } from "@/components/ui/progress";
 
 export default function InterviewPage() {
-  const { setTranscript, setEvaluation, setIsLoading, isLoading, question, setQuestion } = useInterview();
+  const { setQuestions, setAnswers, setEvaluation, setIsLoading, isLoading, questions, answers } = useInterview();
   const router = useRouter();
   const { toast } = useToast();
   
-  const [isGeneratingQuestion, setIsGeneratingQuestion] = useState(true);
+  const [isGeneratingQuestions, setIsGeneratingQuestions] = useState(true);
 
   const [isListening, setIsListening] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState("");
@@ -29,34 +29,44 @@ export default function InterviewPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
 
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const synthRef = useRef<SpeechSynthesis | null>(null);
   
-  const getNewQuestion = useCallback(async () => {
-    setIsGeneratingQuestion(true);
+  const getNewQuestions = useCallback(async () => {
+    setIsGeneratingQuestions(true);
+    setCurrentQuestionIndex(0);
+    setAnswers(Array(5).fill(""));
     try {
-      const result = await generateInterviewQuestion();
-      setQuestion(result.question);
+      const result = await generateInterviewQuestions();
+      setQuestions(result.questions);
     } catch (error) {
-      console.error("Failed to generate question:", error);
+      console.error("Failed to generate questions:", error);
       toast({
-        title: "Failed to Get Question",
-        description: "Could not generate a new question. Please try again.",
+        title: "Failed to Get Questions",
+        description: "Could not generate new questions. Please try again.",
         variant: "destructive",
       });
-      // Fallback question
-      setQuestion("Tell me about a time you faced a challenge at work and how you handled it.");
+      // Fallback questions
+      setQuestions([
+          "Tell me about a time you faced a challenge at work.",
+          "Describe a project you are proud of.",
+          "How do you handle disagreements with team members?",
+          "What is your biggest weakness?",
+          "Where do you see yourself in 5 years?"
+      ]);
     } finally {
-      setIsGeneratingQuestion(false);
+      setIsGeneratingQuestions(false);
     }
-  }, [setQuestion, toast]);
+  }, [setQuestions, setAnswers, toast]);
 
+  const currentQuestion = questions[currentQuestionIndex];
+  const currentAnswer = answers[currentQuestionIndex] || "";
 
   useEffect(() => {
-    getNewQuestion();
+    getNewQuestions();
 
-    // Initialize SpeechRecognition
     if ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       recognitionRef.current = new SpeechRecognition();
@@ -96,7 +106,6 @@ export default function InterviewPage() {
         });
     }
     
-    // Initialize SpeechSynthesis
     if('speechSynthesis' in window) {
       synthRef.current = window.speechSynthesis;
     }
@@ -110,20 +119,17 @@ export default function InterviewPage() {
       interval = setInterval(() => {
         setSeconds((seconds) => seconds + 1);
       }, 1000);
-    } else if (!timerActive && seconds !== 0) {
-      if (interval) clearInterval(interval);
     }
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [timerActive, seconds]);
+  }, [timerActive]);
   
   useEffect(() => {
     const getCameraPermission = async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
         setHasCameraPermission(true);
-
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
         }
@@ -133,19 +139,36 @@ export default function InterviewPage() {
         toast({
           variant: 'destructive',
           title: 'Camera Access Denied',
-          description: 'Please enable camera permissions in your browser settings to see your video.',
+          description: 'Please enable camera permissions to see your video.',
         });
       }
     };
-
     getCameraPermission();
   }, [toast]);
+  
+  const saveCurrentAnswer = useCallback(() => {
+    const fullTranscript = (finalTranscript + " " + interimTranscript).trim();
+    if (fullTranscript) {
+      const newAnswers = [...answers];
+      newAnswers[currentQuestionIndex] = fullTranscript;
+      setAnswers(newAnswers);
+    }
+  }, [finalTranscript, interimTranscript, answers, currentQuestionIndex, setAnswers]);
+
+  useEffect(() => {
+    // Save answer when the transcript changes due to recording
+    if (isListening) {
+      const newAnswers = [...answers];
+      newAnswers[currentQuestionIndex] = (finalTranscript + " " + interimTranscript).trim();
+      setAnswers(newAnswers);
+    }
+  }, [finalTranscript, interimTranscript, isListening]);
 
 
   const speakQuestion = () => {
-    if (synthRef.current && question) {
-      synthRef.current.cancel(); // Cancel any previous speech
-      const utterance = new SpeechSynthesisUtterance(question);
+    if (synthRef.current && currentQuestion) {
+      synthRef.current.cancel();
+      const utterance = new SpeechSynthesisUtterance(currentQuestion);
       synthRef.current.speak(utterance);
     }
   };
@@ -161,8 +184,9 @@ export default function InterviewPage() {
       recognitionRef.current?.stop();
       setIsListening(false);
       setTimerActive(false);
+      saveCurrentAnswer();
     } else {
-      setFinalTranscript("");
+      setFinalTranscript(currentAnswer); 
       setInterimTranscript("");
       setSeconds(0);
       try {
@@ -179,27 +203,58 @@ export default function InterviewPage() {
     }
   };
 
-  const handleSubmit = async () => {
-    const fullTranscript = (finalTranscript + " " + interimTranscript).trim();
-    if (!fullTranscript) {
-      toast({
-        title: "No answer recorded",
-        description: "Please record an answer before submitting.",
-        variant: "destructive"
-      });
-      return;
+  const changeQuestion = (direction: 'next' | 'prev') => {
+    if (isListening) {
+        toggleListening();
     }
+    saveCurrentAnswer();
+
+    const newIndex = direction === 'next' 
+        ? currentQuestionIndex + 1 
+        : currentQuestionIndex - 1;
+
+    if (newIndex >= 0 && newIndex < questions.length) {
+        setCurrentQuestionIndex(newIndex);
+        const nextAnswer = answers[newIndex] || "";
+        setFinalTranscript(nextAnswer);
+        setInterimTranscript("");
+        setSeconds(0);
+    }
+  };
+
+
+  const handleSubmit = async () => {
+     if (isListening) {
+        toggleListening(); // This will also save the final answer
+    }
+    saveCurrentAnswer();
+
+    const isAllAnswered = answers.every(answer => answer.trim() !== "");
+    if (!isAllAnswered) {
+         toast({
+            title: "Not all questions answered",
+            description: "Please provide an answer for every question before submitting.",
+            variant: "destructive"
+        });
+        return;
+    }
+    
     setIsLoading(true);
+
     try {
-      setTranscript(fullTranscript);
-      const result = await evaluateInterviewAnswer({ transcript: fullTranscript });
+      const interviewPayload = questions.map((q, i) => ({
+        question: q,
+        transcript: answers[i]
+      }));
+
+      const result = await evaluateInterview({ interview: interviewPayload });
       setEvaluation(result);
       router.push("/results");
     } catch (error) {
       console.error("Evaluation error:", error);
       toast({
           title: "Evaluation Failed",
-          description: "There was an error evaluating your answer. Please try again.",
+          description: "There was an error evaluating your answers. Please try again.",
           variant: "destructive",
         });
     } finally {
@@ -207,14 +262,11 @@ export default function InterviewPage() {
     }
   };
   
-  const handleNewQuestion = () => {
+  const handleNewQuestions = () => {
     if (isListening) {
       toggleListening();
     }
-    getNewQuestion();
-    setFinalTranscript("");
-    setInterimTranscript("");
-    setSeconds(0);
+    getNewQuestions();
   };
 
   return (
@@ -229,7 +281,7 @@ export default function InterviewPage() {
                 <Alert variant="destructive">
                   <AlertTitle>Camera Access Required</AlertTitle>
                   <AlertDescription>
-                    Please allow camera access in your browser settings to see your video feed.
+                    Please allow camera access to see your video feed.
                   </AlertDescription>
                 </Alert>
               </div>
@@ -241,29 +293,30 @@ export default function InterviewPage() {
             )}
           </div>
           <div className="flex justify-between items-center mt-4">
-            <p className="text-muted-foreground">Question:</p>
+            <p className="text-muted-foreground">Question {currentQuestionIndex + 1} of {questions.length}</p>
              <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" onClick={speakQuestion} aria-label="Read question aloud" disabled={isGeneratingQuestion}>
+              <Button variant="ghost" size="icon" onClick={speakQuestion} aria-label="Read question aloud" disabled={isGeneratingQuestions}>
                 <Volume2 className="h-5 w-5"/>
               </Button>
-              <Button variant="ghost" size="icon" onClick={handleNewQuestion} aria-label="Get new question" disabled={isGeneratingQuestion || isLoading || isListening}>
-                <RefreshCw className={`h-5 w-5 ${isGeneratingQuestion ? 'animate-spin' : ''}`}/>
+              <Button variant="ghost" size="icon" onClick={handleNewQuestions} aria-label="Get new questions" disabled={isGeneratingQuestions || isLoading || isListening}>
+                <RefreshCw className={`h-5 w-5 ${isGeneratingQuestions ? 'animate-spin' : ''}`}/>
               </Button>
             </div>
           </div>
-           {isGeneratingQuestion ? (
-            <div className="flex items-center gap-2 pt-2">
+           {isGeneratingQuestions ? (
+            <div className="flex items-center gap-2 pt-2 h-14">
               <LoaderCircle className="h-5 w-5 animate-spin"/>
-              <p className="text-lg font-semibold text-muted-foreground">Generating question...</p>
+              <p className="text-lg font-semibold text-muted-foreground">Generating questions...</p>
             </div>
           ) : (
-            <p className="text-lg font-semibold text-foreground pt-2">{question}</p>
+            <p className="text-lg font-semibold text-foreground pt-2 h-14">{currentQuestion}</p>
           )}
+          <Progress value={((currentQuestionIndex + 1) / questions.length) * 100} className="w-full mt-2"/>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col items-center gap-6">
             <div className="flex items-center gap-4">
-              <Button onClick={toggleListening} size="lg" className="rounded-full w-24 h-24 shadow-lg" disabled={isGeneratingQuestion}>
+              <Button onClick={toggleListening} size="lg" className="rounded-full w-24 h-24 shadow-lg" disabled={isGeneratingQuestions}>
                 {isListening ? <MicOff size={40}/> : <Mic size={40}/>}
               </Button>
               <div className="font-mono text-4xl text-foreground">{formatTime(seconds)}</div>
@@ -272,20 +325,34 @@ export default function InterviewPage() {
             <div className="w-full min-h-[100px] rounded-md border bg-muted p-4 text-muted-foreground">
               <p>{finalTranscript} <span className="text-primary">{interimTranscript}</span></p>
             </div>
+            
+            <div className="w-full flex justify-between items-center">
+                <Button onClick={() => changeQuestion('prev')} disabled={currentQuestionIndex === 0 || isLoading || isListening}>
+                    <ArrowLeft className="mr-2 h-5 w-5"/>
+                    Previous
+                </Button>
 
-            <Button onClick={handleSubmit} disabled={isLoading || isListening || isGeneratingQuestion} size="lg" className="w-full">
-              {isLoading ? (
-                <>
-                  <LoaderCircle className="mr-2 h-5 w-5 animate-spin" />
-                  Evaluating...
-                </>
-              ) : (
-                <>
-                  <Send className="mr-2 h-5 w-5" />
-                  Submit for Feedback
-                </>
-              )}
-            </Button>
+                {currentQuestionIndex < questions.length - 1 ? (
+                    <Button onClick={() => changeQuestion('next')} disabled={isLoading || isListening}>
+                        Next Question
+                        <ArrowRight className="ml-2 h-5 w-5"/>
+                    </Button>
+                ) : (
+                    <Button onClick={handleSubmit} disabled={isLoading || isListening} size="lg" className="w-1/2">
+                        {isLoading ? (
+                            <>
+                            <LoaderCircle className="mr-2 h-5 w-5 animate-spin" />
+                            Evaluating...
+                            </>
+                        ) : (
+                            <>
+                            <Send className="mr-2 h-5 w-5" />
+                            Submit for Feedback
+                            </>
+                        )}
+                    </Button>
+                )}
+            </div>
           </div>
         </CardContent>
       </Card>

@@ -1,18 +1,18 @@
 "use client";
 
-import type { EvaluateInterviewAnswerOutput } from "@/ai/flows/evaluate-interview-answer";
+import type { EvaluateInterviewOutput } from "@/ai/flows/evaluate-interview";
 import type { ReactNode } from "react";
 import { createContext, useContext, useState } from "react";
 
 interface InterviewContextType {
-  transcript: string;
-  setTranscript: (transcript: string) => void;
-  evaluation: EvaluateInterviewAnswerOutput | null;
-  setEvaluation: (evaluation: EvaluateInterviewAnswerOutput | null) => void;
+  answers: string[];
+  setAnswers: (answers: string[]) => void;
+  evaluation: EvaluateInterviewOutput | null;
+  setEvaluation: (evaluation: EvaluateInterviewOutput | null) => void;
   isLoading: boolean;
   setIsLoading: (isLoading: boolean) => void;
-  question: string;
-  setQuestion: (question: string) => void;
+  questions: string[];
+  setQuestions: (questions: string[]) => void;
 }
 
 const InterviewContext = createContext<InterviewContextType | undefined>(
@@ -20,22 +20,22 @@ const InterviewContext = createContext<InterviewContextType | undefined>(
 );
 
 export const InterviewProvider = ({ children }: { children: ReactNode }) => {
-  const [transcript, setTranscript] = useState("");
-  const [evaluation, setEvaluation] = useState<EvaluateInterviewAnswerOutput | null>(null);
+  const [answers, setAnswers] = useState<string[]>(Array(5).fill(""));
+  const [evaluation, setEvaluation] = useState<EvaluateInterviewOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [question, setQuestion] = useState("");
+  const [questions, setQuestions] = useState<string[]>([]);
 
   return (
     <InterviewContext.Provider
       value={{
-        transcript,
-        setTranscript,
+        answers,
+        setAnswers,
         evaluation,
         setEvaluation,
         isLoading,
         setIsLoading,
-        question,
-        setQuestion,
+        questions,
+        setQuestions,
       }}
     >
       {children}
