@@ -35,10 +35,10 @@ const prompt = ai.definePrompt({
   input: {schema: GenerateInterviewQuestionsInputSchema},
   output: {schema: GenerateInterviewQuestionsOutputSchema},
   prompt: `You are an expert interviewer. Generate 5 unique interview questions.
-  {{#if (eq interviewType "hr")}}
+  {{#if isHr}}
   Generate 5 unique behavioral interview questions.
   {{/if}}
-  {{#if (eq interviewType "technical")}}
+  {{#if isTechnical}}
   Generate 5 unique technical interview questions for a {{jobRole}} role.
   {{/if}}`,
 });
