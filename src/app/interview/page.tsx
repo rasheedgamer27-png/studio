@@ -1,7 +1,7 @@
 "use client";
 
-import { evaluateInterview } from "@/ai/flows/evaluate-interview";
-import { generateInterviewQuestions } from "@/ai/flows/generate-interview-questions";
+import { evaluateInterview } from "@/ai/flows/evaluate-interview-answer";
+import { generateInterviewQuestions } from "@/ai/flows/generate-interview-question";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
