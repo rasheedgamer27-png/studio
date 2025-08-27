@@ -10,7 +10,6 @@ import { Mic, MicOff, LoaderCircle, Send, Volume2, RefreshCw, ArrowLeft, ArrowRi
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Progress } from "@/components/ui/progress";
 
 export default function InterviewPage() {
   const { setQuestions, setAnswers, setEvaluation, setIsLoading, isLoading, questions, answers } = useInterview();
@@ -22,12 +21,14 @@ export default function InterviewPage() {
   const [isListening, setIsListening] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState("");
   const [finalTranscript, setFinalTranscript] = useState("");
+  const [videoFrames, setVideoFrames] = useState<string[][]>(Array(5).fill([]));
 
   const [seconds, setSeconds] = useState(0);
   const [timerActive, setTimerActive] = useState(false);
   
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const frameCaptureInterval = useRef<NodeJS.Timeout | null>(null);
 
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
 
@@ -38,6 +39,7 @@ export default function InterviewPage() {
     setIsGeneratingQuestions(true);
     setCurrentQuestionIndex(0);
     setAnswers(Array(5).fill(""));
+    setVideoFrames(Array(5).fill([]));
     try {
       const result = await generateInterviewQuestions();
       setQuestions(result.questions);
@@ -48,7 +50,6 @@ export default function InterviewPage() {
         description: "Could not generate new questions. Please try again.",
         variant: "destructive",
       });
-      // Fallback questions
       setQuestions([
           "Tell me about a time you faced a challenge at work.",
           "Describe a project you are proud of.",
@@ -162,6 +163,7 @@ export default function InterviewPage() {
       newAnswers[currentQuestionIndex] = (finalTranscript + " " + interimTranscript).trim();
       setAnswers(newAnswers);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finalTranscript, interimTranscript, isListening]);
 
 
@@ -179,9 +181,32 @@ export default function InterviewPage() {
     return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   };
 
+  const captureFrame = useCallback(() => {
+    if (videoRef.current && videoRef.current.readyState >= 2) {
+      const canvas = document.createElement('canvas');
+      canvas.width = videoRef.current.videoWidth;
+      canvas.height = videoRef.current.videoHeight;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+        const dataUri = canvas.toDataURL('image/jpeg');
+        setVideoFrames(prevFrames => {
+            const newFrames = [...prevFrames];
+            const currentFrames = newFrames[currentQuestionIndex] || [];
+            newFrames[currentQuestionIndex] = [...currentFrames, dataUri];
+            return newFrames;
+        });
+      }
+    }
+  }, [currentQuestionIndex]);
+
   const toggleListening = () => {
     if (isListening) {
       recognitionRef.current?.stop();
+      if (frameCaptureInterval.current) {
+        clearInterval(frameCaptureInterval.current);
+        frameCaptureInterval.current = null;
+      }
       setIsListening(false);
       setTimerActive(false);
       saveCurrentAnswer();
@@ -193,6 +218,7 @@ export default function InterviewPage() {
         recognitionRef.current?.start();
         setIsListening(true);
         setTimerActive(true);
+        frameCaptureInterval.current = setInterval(captureFrame, 5000); // Capture frame every 5 seconds
       } catch (error) {
          toast({
           title: "Could not start recording",
@@ -244,7 +270,8 @@ export default function InterviewPage() {
     try {
       const interviewPayload = questions.map((q, i) => ({
         question: q,
-        transcript: answers[i]
+        transcript: answers[i],
+        videoFrames: videoFrames[i] || [],
       }));
 
       const result = await evaluateInterview({ interview: interviewPayload });
@@ -315,8 +342,8 @@ export default function InterviewPage() {
         <CardContent>
           <div className="flex flex-col items-center gap-6">
             <div className="flex items-center gap-4">
-              <Button onClick={toggleListening} size="lg" className="rounded-full w-24 h-24 shadow-lg" disabled={isGeneratingQuestions}>
-                {isListening ? <MicOff size={40}/> : <Mic size={40}/>}
+              <Button onClick={toggleListening} size="lg" className="rounded-full w-20 h-20 shadow-lg" disabled={isGeneratingQuestions}>
+                {isListening ? <MicOff size={32}/> : <Mic size={32}/>}
               </Button>
               <div className="font-mono text-4xl text-foreground select-none">{formatTime(seconds)}</div>
             </div>

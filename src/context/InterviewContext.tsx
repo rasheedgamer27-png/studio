@@ -1,6 +1,6 @@
 "use client";
 
-import type { EvaluateInterviewOutput } from "@/ai/flows/evaluate-interview";
+import type { EvaluateInterviewOutput } from "@/ai/flows/evaluate-interview-answer";
 import type { ReactNode } from "react";
 import { createContext, useContext, useState } from "react";
 

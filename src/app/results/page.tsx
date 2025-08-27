@@ -34,6 +34,7 @@ export default function ResultsPage() {
     { title: "Communication Clarity", score: evaluation.communicationClarity.score, tip: evaluation.communicationClarity.improvementTip },
     { title: "Confidence", score: evaluation.confidence.score, tip: evaluation.confidence.improvementTip },
     { title: "Time Management", score: evaluation.timeManagement.score, tip: evaluation.timeManagement.improvementTip },
+    { title: "Facial Presence", score: evaluation.facialPresence.score, tip: evaluation.facialPresence.improvementTip },
   ]
 
   const averageScore = evaluationData.reduce((acc, item) => acc + item.score, 0) / evaluationData.length;
