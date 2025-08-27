@@ -12,7 +12,17 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function InterviewPage() {
-  const { setQuestions, setAnswers, setEvaluation, setIsLoading, isLoading, questions, answers } = useInterview();
+  const { 
+    setQuestions, 
+    setAnswers, 
+    setEvaluation, 
+    setIsLoading, 
+    isLoading, 
+    questions, 
+    answers,
+    interviewType,
+    jobRole 
+  } = useInterview();
   const router = useRouter();
   const { toast } = useToast();
   
@@ -41,7 +51,7 @@ export default function InterviewPage() {
     setAnswers(Array(5).fill(""));
     setVideoFrames(Array(5).fill([]));
     try {
-      const result = await generateInterviewQuestions();
+      const result = await generateInterviewQuestions({ interviewType, jobRole });
       setQuestions(result.questions);
     } catch (error) {
       console.error("Failed to generate questions:", error);
@@ -50,6 +60,7 @@ export default function InterviewPage() {
         description: "Could not generate new questions. Please try again.",
         variant: "destructive",
       });
+      // Fallback questions
       setQuestions([
           "Tell me about a time you faced a challenge at work.",
           "Describe a project you are proud of.",
@@ -60,7 +71,7 @@ export default function InterviewPage() {
     } finally {
       setIsGeneratingQuestions(false);
     }
-  }, [setQuestions, setAnswers, toast]);
+  }, [setQuestions, setAnswers, toast, interviewType, jobRole]);
 
   const currentQuestion = questions[currentQuestionIndex];
   const currentAnswer = answers[currentQuestionIndex] || "";
@@ -343,7 +354,7 @@ export default function InterviewPage() {
           <div className="flex flex-col items-center gap-6">
             <div className="flex items-center gap-4">
               <Button onClick={toggleListening} size="lg" className="rounded-full w-20 h-20 shadow-lg" disabled={isGeneratingQuestions}>
-                {isListening ? <MicOff size={32}/> : <Mic size={32}/>}
+                {isListening ? <MicOff size={28}/> : <Mic size={28}/>}
               </Button>
               <div className="font-mono text-4xl text-foreground select-none">{formatTime(seconds)}</div>
             </div>

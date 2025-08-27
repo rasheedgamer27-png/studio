@@ -13,6 +13,10 @@ interface InterviewContextType {
   setIsLoading: (isLoading: boolean) => void;
   questions: string[];
   setQuestions: (questions: string[]) => void;
+  interviewType: "hr" | "technical";
+  setInterviewType: (type: "hr" | "technical") => void;
+  jobRole: string;
+  setJobRole: (role: string) => void;
 }
 
 const InterviewContext = createContext<InterviewContextType | undefined>(
@@ -24,6 +28,8 @@ export const InterviewProvider = ({ children }: { children: ReactNode }) => {
   const [evaluation, setEvaluation] = useState<EvaluateInterviewOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [questions, setQuestions] = useState<string[]>([]);
+  const [interviewType, setInterviewType] = useState<"hr" | "technical">("hr");
+  const [jobRole, setJobRole] = useState("");
 
   return (
     <InterviewContext.Provider
@@ -36,6 +42,10 @@ export const InterviewProvider = ({ children }: { children: ReactNode }) => {
         setIsLoading,
         questions,
         setQuestions,
+        interviewType,
+        setInterviewType,
+        jobRole,
+        setJobRole,
       }}
     >
       {children}

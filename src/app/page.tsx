@@ -14,7 +14,7 @@ export default function Home() {
         <p className="mt-4 text-lg text-muted-foreground">
           Hone your interview skills with our AI-powered practice tool. Get instant, detailed feedback on your answers.
         </p>
-        <Link href="/interview" className="mt-8">
+        <Link href="/setup" className="mt-8">
           <Button size="lg" className="font-semibold text-lg py-7 px-8">
             Start Interview
           </Button>
