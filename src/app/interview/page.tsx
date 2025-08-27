@@ -273,7 +273,7 @@ export default function InterviewPage() {
     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 sm:p-8">
       <Card className="w-full max-w-2xl shadow-2xl">
         <CardHeader>
-          <CardTitle className="text-2xl font-headline text-center">Interview Practice</CardTitle>
+          <CardTitle className="text-2xl font-headline text-center select-none">Interview Practice</CardTitle>
            <div className="relative w-full aspect-video bg-muted rounded-md mt-4 overflow-hidden">
             <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
             {hasCameraPermission === false && (
@@ -293,7 +293,7 @@ export default function InterviewPage() {
             )}
           </div>
           <div className="flex justify-between items-center mt-4">
-            <p className="text-muted-foreground">Question {currentQuestionIndex + 1} of {questions.length}</p>
+            <p className="text-muted-foreground select-none">Question {currentQuestionIndex + 1} of {questions.length}</p>
              <div className="flex items-center gap-2">
               <Button variant="ghost" size="icon" onClick={speakQuestion} aria-label="Read question aloud" disabled={isGeneratingQuestions}>
                 <Volume2 className="h-5 w-5"/>
@@ -306,10 +306,10 @@ export default function InterviewPage() {
            {isGeneratingQuestions ? (
             <div className="flex items-center gap-2 pt-2 h-14">
               <LoaderCircle className="h-5 w-5 animate-spin"/>
-              <p className="text-lg font-semibold text-muted-foreground">Generating questions...</p>
+              <p className="text-lg font-semibold text-muted-foreground select-none">Generating questions...</p>
             </div>
           ) : (
-            <p className="text-lg font-semibold text-foreground pt-2 h-14">{currentQuestion}</p>
+            <p className="text-lg font-semibold text-foreground pt-2 h-14 select-none">{currentQuestion}</p>
           )}
           <Progress value={((currentQuestionIndex + 1) / questions.length) * 100} className="w-full mt-2"/>
         </CardHeader>
@@ -319,7 +319,7 @@ export default function InterviewPage() {
               <Button onClick={toggleListening} size="lg" className="rounded-full w-24 h-24 shadow-lg" disabled={isGeneratingQuestions}>
                 {isListening ? <MicOff size={40}/> : <Mic size={40}/>}
               </Button>
-              <div className="font-mono text-4xl text-foreground">{formatTime(seconds)}</div>
+              <div className="font-mono text-4xl text-foreground select-none">{formatTime(seconds)}</div>
             </div>
             
             <div className="w-full min-h-[100px] rounded-md border bg-muted p-4 text-muted-foreground">
