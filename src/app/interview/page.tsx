@@ -311,7 +311,6 @@ export default function InterviewPage() {
           ) : (
             <p className="text-lg font-semibold text-foreground pt-2 h-14 select-none">{currentQuestion}</p>
           )}
-          <Progress value={((currentQuestionIndex + 1) / questions.length) * 100} className="w-full mt-2"/>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col items-center gap-6">
