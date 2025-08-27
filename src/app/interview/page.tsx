@@ -9,6 +9,8 @@ import { useInterview } from "@/context/InterviewContext";
 import { Mic, MicOff, LoaderCircle, Send, Volume2, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef, useCallback } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
 
 export default function InterviewPage() {
   const { setTranscript, setEvaluation, setIsLoading, isLoading, question, setQuestion } = useInterview();
@@ -23,6 +25,10 @@ export default function InterviewPage() {
 
   const [seconds, setSeconds] = useState(0);
   const [timerActive, setTimerActive] = useState(false);
+  
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
 
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const synthRef = useRef<SpeechSynthesis | null>(null);
@@ -111,6 +117,30 @@ export default function InterviewPage() {
       if (interval) clearInterval(interval);
     };
   }, [timerActive, seconds]);
+  
+  useEffect(() => {
+    const getCameraPermission = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        setHasCameraPermission(true);
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        toast({
+          variant: 'destructive',
+          title: 'Camera Access Denied',
+          description: 'Please enable camera permissions in your browser settings to see your video.',
+        });
+      }
+    };
+
+    getCameraPermission();
+  }, [toast]);
+
 
   const speakQuestion = () => {
     if (synthRef.current && question) {
@@ -192,6 +222,24 @@ export default function InterviewPage() {
       <Card className="w-full max-w-2xl shadow-2xl">
         <CardHeader>
           <CardTitle className="text-2xl font-headline text-center">Interview Practice</CardTitle>
+           <div className="relative w-full aspect-video bg-muted rounded-md mt-4 overflow-hidden">
+            <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+            {hasCameraPermission === false && (
+              <div className="absolute inset-0 flex items-center justify-center p-4">
+                <Alert variant="destructive">
+                  <AlertTitle>Camera Access Required</AlertTitle>
+                  <AlertDescription>
+                    Please allow camera access in your browser settings to see your video feed.
+                  </AlertDescription>
+                </Alert>
+              </div>
+            )}
+            {hasCameraPermission === null && (
+               <div className="absolute inset-0 flex items-center justify-center p-4">
+                <p>Loading camera...</p>
+              </div>
+            )}
+          </div>
           <div className="flex justify-between items-center mt-4">
             <p className="text-muted-foreground">Question:</p>
              <div className="flex items-center gap-2">
@@ -221,7 +269,7 @@ export default function InterviewPage() {
               <div className="font-mono text-4xl text-foreground">{formatTime(seconds)}</div>
             </div>
             
-            <div className="w-full min-h-[150px] rounded-md border bg-muted p-4 text-muted-foreground">
+            <div className="w-full min-h-[100px] rounded-md border bg-muted p-4 text-muted-foreground">
               <p>{finalTranscript} <span className="text-primary">{interimTranscript}</span></p>
             </div>
 
