@@ -37,7 +37,8 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert interviewer. Generate 5 unique interview questions.
   {{#if (eq interviewType "hr")}}
   Generate 5 unique behavioral interview questions.
-  {{else}}
+  {{/if}}
+  {{#if (eq interviewType "technical")}}
   Generate 5 unique technical interview questions for a {{jobRole}} role.
   {{/if}}`,
 });
@@ -49,7 +50,12 @@ const generateInterviewQuestionsFlow = ai.defineFlow(
     outputSchema: GenerateInterviewQuestionsOutputSchema,
   },
   async (input) => {
-    const {output} = await prompt(input);
+    const {output} = await prompt({
+      ...input,
+      // Create boolean flags for Handlebars
+      isHr: input.interviewType === 'hr',
+      isTechnical: input.interviewType === 'technical',
+    });
     return output!;
   }
 );
