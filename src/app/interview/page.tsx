@@ -21,7 +21,8 @@ export default function InterviewPage() {
     questions, 
     answers,
     interviewType,
-    jobRole 
+    jobRole,
+    company
   } = useInterview();
   const router = useRouter();
   const { toast } = useToast();
@@ -51,7 +52,7 @@ export default function InterviewPage() {
     setAnswers(Array(5).fill(""));
     setVideoFrames(Array(5).fill([]));
     try {
-      const result = await generateInterviewQuestions({ interviewType, jobRole });
+      const result = await generateInterviewQuestions({ interviewType, jobRole, companyName: company });
       setQuestions(result.questions);
     } catch (error) {
       console.error("Failed to generate questions:", error);
@@ -71,7 +72,7 @@ export default function InterviewPage() {
     } finally {
       setIsGeneratingQuestions(false);
     }
-  }, [setQuestions, setAnswers, toast, interviewType, jobRole]);
+  }, [setQuestions, setAnswers, toast, interviewType, jobRole, company]);
 
   const currentQuestion = questions[currentQuestionIndex];
   const currentAnswer = answers[currentQuestionIndex] || "";

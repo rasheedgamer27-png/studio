@@ -12,8 +12,9 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateInterviewQuestionsInputSchema = z.object({
-  interviewType: z.enum(['hr', 'technical']).describe('The type of interview.'),
-  jobRole: z.string().optional().describe('The job role for technical interviews.'),
+  interviewType: z.enum(['hr', 'technical', 'company']).describe('The type of interview.'),
+  jobRole: z.string().optional().describe('The job role for technical or company interviews.'),
+  companyName: z.string().optional().describe('The company name for company-based interviews.'),
 });
 export type GenerateInterviewQuestionsInput = z.infer<typeof GenerateInterviewQuestionsInputSchema>;
 
@@ -40,6 +41,9 @@ const prompt = ai.definePrompt({
   {{/if}}
   {{#if isTechnical}}
   Generate 5 unique technical interview questions for a {{jobRole}} role.
+  {{/if}}
+  {{#if isCompany}}
+  Generate 5 unique interview questions for a {{jobRole}} role at {{companyName}}. These questions should be a mix of behavioral and technical questions that are commonly asked at this company for this specific role.
   {{/if}}`,
 });
 
@@ -55,6 +59,7 @@ const generateInterviewQuestionsFlow = ai.defineFlow(
       // Create boolean flags for Handlebars
       isHr: input.interviewType === 'hr',
       isTechnical: input.interviewType === 'technical',
+      isCompany: input.interviewType === 'company',
     });
     return output!;
   }

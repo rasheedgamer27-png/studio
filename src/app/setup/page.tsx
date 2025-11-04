@@ -11,19 +11,28 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ArrowRight } from "lucide-react";
 
 export default function SetupPage() {
-  const [interviewType, setInterviewType] = useState<"hr" | "technical">("hr");
+  const [interviewType, setInterviewType] = useState<"hr" | "technical" | "company">("hr");
   const [jobRole, setJobRole] = useState("");
+  const [companyName, setCompanyName] = useState("");
   const router = useRouter();
-  const { setInterviewType: setContextInterviewType, setJobRole: setContextJobRole } = useInterview();
+  const { 
+    setInterviewType: setContextInterviewType, 
+    setJobRole: setContextJobRole,
+    setCompany: setContextCompany,
+  } = useInterview();
 
   const handleStart = () => {
     if (interviewType === "technical" && !jobRole.trim()) {
-      // Basic validation
       alert("Please enter a job role for the technical interview.");
       return;
     }
+    if (interviewType === "company" && (!jobRole.trim() || !companyName.trim())) {
+      alert("Please enter both a company name and a job role.");
+      return;
+    }
     setContextInterviewType(interviewType);
-    setContextJobRole(interviewType === "technical" ? jobRole : "");
+    setContextJobRole(jobRole);
+    setContextCompany(companyName);
     router.push("/interview");
   };
 
@@ -41,8 +50,8 @@ export default function SetupPage() {
             <Label className="text-lg">Interview Type</Label>
             <RadioGroup
               value={interviewType}
-              onValueChange={(value) => setInterviewType(value as "hr" | "technical")}
-              className="flex space-x-4"
+              onValueChange={(value) => setInterviewType(value as "hr" | "technical" | "company")}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-4"
             >
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="hr" id="hr" />
@@ -51,6 +60,10 @@ export default function SetupPage() {
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="technical" id="technical" />
                 <Label htmlFor="technical" className="text-base">Technical</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="company" id="company" />
+                <Label htmlFor="company" className="text-base">Company Based</Label>
               </div>
             </RadioGroup>
           </div>
@@ -66,6 +79,32 @@ export default function SetupPage() {
               />
                <p className="text-sm text-muted-foreground">
                 Specify the role to get tailored technical questions.
+              </p>
+            </div>
+          )}
+
+          {interviewType === "company" && (
+            <div className="space-y-4 animate-in fade-in duration-500">
+               <div className="space-y-2">
+                <Label htmlFor="companyName" className="text-lg">Company Name</Label>
+                <Input
+                  id="companyName"
+                  placeholder="e.g., Google, Microsoft"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                />
+              </div>
+               <div className="space-y-2">
+                <Label htmlFor="jobRoleCompany" className="text-lg">Job Role</Label>
+                <Input
+                  id="jobRoleCompany"
+                  placeholder="e.g., AI Engineer, Marketing Lead"
+                  value={jobRole}
+                  onChange={(e) => setJobRole(e.target.value)}
+                />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Get questions often asked by this company for the specified role.
               </p>
             </div>
           )}

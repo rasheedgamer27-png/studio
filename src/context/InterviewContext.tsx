@@ -4,6 +4,8 @@ import type { EvaluateInterviewOutput } from "@/ai/flows/evaluate-interview-answ
 import type { ReactNode } from "react";
 import { createContext, useContext, useState } from "react";
 
+type InterviewType = "hr" | "technical" | "company";
+
 interface InterviewContextType {
   answers: string[];
   setAnswers: (answers: string[]) => void;
@@ -13,10 +15,12 @@ interface InterviewContextType {
   setIsLoading: (isLoading: boolean) => void;
   questions: string[];
   setQuestions: (questions: string[]) => void;
-  interviewType: "hr" | "technical";
-  setInterviewType: (type: "hr" | "technical") => void;
+  interviewType: InterviewType;
+  setInterviewType: (type: InterviewType) => void;
   jobRole: string;
   setJobRole: (role: string) => void;
+  company: string;
+  setCompany: (company: string) => void;
 }
 
 const InterviewContext = createContext<InterviewContextType | undefined>(
@@ -28,8 +32,9 @@ export const InterviewProvider = ({ children }: { children: ReactNode }) => {
   const [evaluation, setEvaluation] = useState<EvaluateInterviewOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [questions, setQuestions] = useState<string[]>([]);
-  const [interviewType, setInterviewType] = useState<"hr" | "technical">("hr");
+  const [interviewType, setInterviewType] = useState<InterviewType>("hr");
   const [jobRole, setJobRole] = useState("");
+  const [company, setCompany] = useState("");
 
   return (
     <InterviewContext.Provider
@@ -46,6 +51,8 @@ export const InterviewProvider = ({ children }: { children: ReactNode }) => {
         setInterviewType,
         jobRole,
         setJobRole,
+        company,
+        setCompany,
       }}
     >
       {children}
