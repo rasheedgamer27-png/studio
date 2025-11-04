@@ -353,7 +353,7 @@ export default function InterviewPage() {
         </CardHeader>
         <CardContent>
           <div className="flex flex-col items-center gap-6">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 mt-4">
               <Button onClick={toggleListening} size="lg" className="rounded-full w-20 h-20 shadow-lg" disabled={isGeneratingQuestions}>
                 {isListening ? <MicOff size={28}/> : <Mic size={28}/>}
               </Button>
